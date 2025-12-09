@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>نظام اختيار المنتج — باور ماستر</title>
+<style>
+body {
+    font-family: sans-serif;
+    background: 
+      repeating-linear-gradient(
+        45deg, 
+        rgba(255,255,255,0.05), 
+        rgba(255,255,255,0.05) 1px, 
+        transparent 1px, 
+        transparent 20px
+      ),
+      linear-gradient(135deg, #1e90ff, #00bfff);
+    padding: 30px;
+    color: #fff;
+    text-align: center;
+}
+
+h1, h2, p { margin: 5px 0; }
+h2 { margin-bottom: 20px; }
+
+.box {
+    background: rgba(255,255,255,0.95);
+    padding: 25px 40px; /* زيادة المسافة من الجانبين */
+    max-width: 900px;
+    margin: auto;
+    border-radius: 10px;
+    border: 3px solid #1e90ff; /* سماكة أكبر للإطار الرئيسي */
+    box-shadow: 0 0 25px rgba(0,0,0,0.4); /* تعزيز تأثير الظل */
+    color: #000;
+}
+
+select, input, button {
+    width: 100%;
+    padding: 12px;
+    margin: 10px 0;
+    font-size: 16px;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+}
+
+button {
+    background: #1e90ff;
+    color: #fff;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.3s;
+}
+button:hover {
+    background: #00bfff;
+}
+
+.result {
+    margin-top: 25px;
+    padding: 15px;
+    background: #e9ffe8;
+    border: 2px solid #46a546;
+    border-radius: 8px;
+    font-size: 16px;
+    display: none;
+}
+
+.result table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+}
+
+.result th, .result td {
+    border: 1px solid #ccc;
+    padding: 8px;
+    text-align: center;
+}
+
+.result tr:nth-child(even) { background: #f2f2f2; }
+.result th {
+    background: #46a546;
+    color: #fff;
+}
+
+#finalTableContainer {
+    margin-top: 40px;
+    background: rgba(255,255,255,0.95);
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 0 20px rgba(0,0,0,0.4);
+    color: #000;
+}
+
+#finalTableContainer table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+#finalTableContainer th, #finalTableContainer td {
+    border: 1px solid #ccc;
+    padding: 8px;
+    text-align: center;
+}
+
+#finalTableContainer th {
+    background: #1e90ff;
+    color: #fff;
+}
+
+#finalTableContainer td button {
+    background: #ff4d4d;
+    font-size: 12px;
+    padding: 4px 8px;
+}
+
+#finalTableContainer input.qtyInput {
+    width: 60px;
+    text-align: center;
+}
+</style>
+</head>
+<body>
+
+<h1> باور ماستر للتوريدات الكهربائية والحلول الصناعية </h1>
+<p style="font-size:16px; color:#eee;">
+نؤمن بأن العلم هو الركيزة الأولى لكل إنجاز… لذلك نبني حلولنا على خبرة ومعرفة موثوقة
+</p>
+<h2>أجندة باور ماستر - نظام اختيار مواصفات المنتج</h2>
+
+<div class="box">
+  <button onclick="loadTypes()">بند جديد</button>
+  
+  <label>نوع المنتج</label>
+  <select id="typeSelect"></select>
+
+  <label>الأمبير</label>
+  <select id="ampereSelect"></select>
+
+  <label>عدد الأقطاب (Pole)</label>
+  <select id="poleSelect"></select>
+
+  <label>الشورت سيركت</label>
+  <select id="shortSelect"></select>
+
+  <div id="result" class="result"></div>
+  <button id="addToFinal" style="display:none;">إضافة للجدول النهائي</button>
+</div>
+
+<div id="finalTableContainer" style="display:none;">
+    <h2>الجدول النهائي للمنتجات</h2>
+    <button onclick="savePDF()">حفظ كـ PDF</button>
+    <table id="finalTable">
+        <thead></thead>
+        <tbody></tbody>
+    </table>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js"></script>
+<script>
+const products = [
+{"Type":"MCB","Ampere":1,"Pole":1,"Short circuit":50,"Code":"A9F74101"},
+{"Type":"MCB","Ampere":2,"Pole":1,"Short circuit":50,"Code":"A9F74102"},
+{"Type":"MCB","Ampere":3,"Pole":1,"Short circuit":50,"Code":"A9F74103"},
+{"Type":"MCB","Ampere":4,"Pole":1,"Short circuit":50,"Code":"A9F74104"},
+{"Type":"MCB","Ampere":6,"Pole":1,"Short circuit":10,"Code":"A9F77106"},
+{"Type":"MCB","Ampere":10,"Pole":1,"Short circuit":10,"Code":"A9F77110"},
+{"Type":"MCB","Ampere":16,"Pole":1,"Short circuit":10,"Code":"A9F77116"},
+{"Type":"MCB","Ampere":20,"Pole":1,"Short circuit":10,"Code":"A9F77120"},
+{"Type":"MCB","Ampere":25,"Pole":1,"Short circuit":10,"Code":"A9F77125"},
+{"Type":"MCB","Ampere":32,"Pole":1,"Short circuit":10,"Code":"A9F77132"},
+{"Type":"MCB","Ampere":40,"Pole":1,"Short circuit":10,"Code":"A9F77140"},
+{"Type":"MCB","Ampere":63,"Pole":1,"Short circuit":10,"Code":"A9F77163"},
+{"Type":"MCB","Ampere":2,"Pole":2,"Short circuit":50,"Code":"A9F74202"},
+{"Type":"MCB","Ampere":4,"Pole":2,"Short circuit":50,"Code":"A9F74204"},
+{"Type":"MCB","Ampere":6,"Pole":2,"Short circuit":10,"Code":"A9F77206"},
+{"Type":"MCB","Ampere":10,"Pole":2,"Short circuit":10,"Code":"A9F77210"},
+{"Type":"MCB","Ampere":16,"Pole":2,"Short circuit":10,"Code":"A9F77216"},
+{"Type":"MCB","Ampere":20,"Pole":2,"Short circuit":10,"Code":"A9F77220"},
+{"Type":"MCB","Ampere":25,"Pole":2,"Short circuit":10,"Code":"A9F77225"},
+{"Type":"MCB","Ampere":32,"Pole":2,"Short circuit":10,"Code":"A9F77232"},
+{"Type":"MCB","Ampere":40,"Pole":2,"Short circuit":10,"Code":"A9F77240"},
+{"Type":"MCB","Ampere":63,"Pole":2,"Short circuit":10,"Code":"A9F77263"},
+{"Type":"MCB","Ampere":6,"Pole":3,"Short circuit":10,"Code":"A9F77306"},
+{"Type":"MCB","Ampere":10,"Pole":3,"Short circuit":10,"Code":"A9F77310"},
+{"Type":"MCB","Ampere":16,"Pole":3,"Short circuit":10,"Code":"A9F77316"},
+{"Type":"MCB","Ampere":20,"Pole":3,"Short circuit":10,"Code":"A9F77320"},
+{"Type":"MCB","Ampere":25,"Pole":3,"Short circuit":10,"Code":"A9F77325"},
+{"Type":"MCB","Ampere":32,"Pole":3,"Short circuit":10,"Code":"A9F77332"},
+{"Type":"MCB","Ampere":40,"Pole":3,"Short circuit":10,"Code":"A9F77340"},
+{"Type":"MCB","Ampere":63,"Pole":3,"Short circuit":10,"Code":"A9F77363"},
+{"Type":"MCB","Ampere":6,"Pole":4,"Short circuit":10,"Code":"A9F77406"},
+{"Type":"MCB","Ampere":10,"Pole":4,"Short circuit":10,"Code":"A9F77410"},
+{"Type":"MCB","Ampere":16,"Pole":4,"Short circuit":10,"Code":"A9F77416"},
+{"Type":"MCB","Ampere":20,"Pole":4,"Short circuit":10,"Code":"A9F77420"},
+{"Type":"MCB","Ampere":25,"Pole":4,"Short circuit":10,"Code":"A9F77425"},
+{"Type":"MCB","Ampere":32,"Pole":4,"Short circuit":10,"Code":"A9F77432"},
+{"Type":"MCB","Ampere":40,"Pole":4,"Short circuit":10,"Code":"A9F77440"},
+{"Type":"MCB","Ampere":63,"Pole":4,"Short circuit":10,"Code":"A9F77463"},
+{"Type":"MCCB","Ampere":25,"Pole":3,"Short circuit":10,"Code":"G12T3F25"},
+{"Type":"MCCB","Ampere":32,"Pole":3,"Short circuit":10,"Code":"G12T3F32"},
+{"Type":"MCCB","Ampere":40,"Pole":3,"Short circuit":10,"Code":"G12T3F40"},
+{"Type":"MCCB","Ampere":63,"Pole":3,"Short circuit":10,"Code":"G12T3F63"},
+{"Type":"MCCB","Ampere":80,"Pole":3,"Short circuit":10,"Code":"G12T3F80"},
+{"Type":"MCCB","Ampere":100,"Pole":3,"Short circuit":10,"Code":"G12T3F100"},
+{"Type":"MCCB","Ampere":125,"Pole":3,"Short circuit":10,"Code":"G12T3F125"},
+{"Type":"MCCB","Ampere":25,"Pole":3,"Short circuit":15,"Code":"G12E3F25"},
+];
+
+const typeSelect   = document.getElementById("typeSelect");
+const ampereSelect = document.getElementById("ampereSelect");
+const poleSelect   = document.getElementById("poleSelect");
+const shortSelect  = document.getElementById("shortSelect");
+const resultBox    = document.getElementById("result");
+const addToFinalBtn = document.getElementById("addToFinal");
+const finalTableContainer = document.getElementById("finalTableContainer");
+const finalTable = document.getElementById("finalTable");
+const finalTbody = finalTable.querySelector("tbody");
+const finalThead = finalTable.querySelector("thead");
+
+function loadTypes() {
+    typeSelect.innerHTML = "<option value=''>اختر النوع</option>";
+    const types = [...new Set(products.map(p=>p.Type))];
+    types.forEach(t => typeSelect.innerHTML += `<option value="${t}">${t}</option>`);
+    
+    ampereSelect.innerHTML = "<option value=''>اختر الأمبير</option>";
+    poleSelect.innerHTML = "<option value=''>اختر عدد الأقطاب</option>";
+    shortSelect.innerHTML = "<option value=''>اختر الشورت سيركت</option>";
+    
+    resultBox.style.display = "none";
+    addToFinalBtn.style.display = "none";
+}
+
+typeSelect.addEventListener("change", () => {
+    ampereSelect.innerHTML = "<option value=''>اختر الأمبير</option>";
+    poleSelect.innerHTML = "<option value=''>اختر عدد الأقطاب</option>";
+    shortSelect.innerHTML = "<option value=''>اختر الشورت سيركت</option>";
+    resultBox.style.display = "none";
+    addToFinalBtn.style.display = "none";
+
+    const amps = [...new Set(products.filter(p=>p.Type===typeSelect.value).map(p=>p.Ampere))];
+    amps.forEach(a=> ampereSelect.innerHTML += `<option value="${a}">${a}</option>`);
+});
+
+ampereSelect.addEventListener("change", () => {
+    poleSelect.innerHTML = "<option value=''>اختر عدد الأقطاب</option>";
+    shortSelect.innerHTML = "<option value=''>اختر الشورت سيركت</option>";
+    resultBox.style.display = "none";
+    addToFinalBtn.style.display = "none";
+
+    const poles = [...new Set(products.filter(p=>p.Type===typeSelect.value && p.Ampere==Number(ampereSelect.value)).map(p=>p.Pole))];
+    poles.forEach(p=> poleSelect.innerHTML += `<option value="${p}">${p}</option>`);
+});
+
+poleSelect.addEventListener("change", () => {
+    shortSelect.innerHTML = "<option value=''>اختر الشورت سيركت</option>";
+    resultBox.style.display = "none";
+    addToFinalBtn.style.display = "none";
+
+    const shorts = [...new Set(products.filter(p=>p.Type===typeSelect.value && p.Ampere==Number(ampereSelect.value) && p.Pole==Number(poleSelect.value)).map(p=>p["Short circuit"]))];
+    shorts.forEach(s=> shortSelect.innerHTML += `<option value="${s}">${s} KA</option>`);
+});
+
+shortSelect.addEventListener("change", () => {
+    const matchedItems = products.filter(p=>p.Type===typeSelect.value && p.Ampere==Number(ampereSelect.value) && p.Pole==Number(poleSelect.value) && p["Short circuit"]==Number(shortSelect.value));
+    if(matchedItems.length){
+        let html = "<b>المنتجات المطابقة:</b><table><tr>";
+        Object.keys(matchedItems[0]).forEach(k => html += `<th>${k}</th>`);
+        html += "</tr>";
+        matchedItems.forEach(p=>{
+            html += "<tr>";
+            Object.keys(p).forEach(k => html += `<td>${p[k]}</td>`);
+            html += "</tr>";
+        });
+        html += "</table>";
+        resultBox.innerHTML = html;
+        resultBox.style.display = "block";
+        addToFinalBtn.style.display = "block";
+    } else {
+        resultBox.innerHTML = "⚠️ لا يوجد منتجات مطابقة.";
+        resultBox.style.display = "block";
+        addToFinalBtn.style.display = "none";
+    }
+});
+
+addToFinalBtn.addEventListener("click", () => {
+    const matchedItems = products.filter(p=>p.Type===typeSelect.value && p.Ampere==Number(ampereSelect.value) && p.Pole==Number(poleSelect.value) && p["Short circuit"]==Number(shortSelect.value));
+    if(matchedItems.length){
+        finalTableContainer.style.display = "block";
+        if(finalThead.innerHTML.trim() === ""){
+            let headRow = document.createElement("tr");
+            Object.keys(matchedItems[0]).forEach(k => {
+                let th = document.createElement("th");
+                th.innerText = k;
+                headRow.appendChild(th);
+            });
+            let thQty = document.createElement("th");
+            thQty.innerText = "QTY";
+            headRow.appendChild(thQty);
+            let thDel = document.createElement("th");
+            thDel.innerText = "حذف";
+            headRow.appendChild(thDel);
+            finalThead.appendChild(headRow);
+        }
+
+        matchedItems.forEach(p => {
+            let tr = document.createElement("tr");
+            Object.keys(p).forEach(k => {
+                let td = document.createElement("td");
+                td.innerText = p[k];
+                tr.appendChild(td);
+            });
+            let tdQty = document.createElement("td");
+            let inputQty = document.createElement("input");
+            inputQty.type = "number";
+            inputQty.className = "qtyInput";
+            inputQty.min = "1";
+            inputQty.value = "1";
+            tdQty.appendChild(inputQty);
+            tr.appendChild(tdQty);
+            let tdDel = document.createElement("td");
+            let btnDel = document.createElement("button");
+            btnDel.innerText = "حذف";
+            btnDel.onclick = function(){ deleteRow(btnDel); };
+            tdDel.appendChild(btnDel);
+            tr.appendChild(tdDel);
+
+            finalTbody.appendChild(tr);
+        });
+    }
+});
+
+function deleteRow(btn){
+    const row = btn.parentElement.parentElement;
+    row.remove();
+    if(finalTbody.innerHTML.trim() === "") finalTableContainer.style.display="none";
+}
+
+function savePDF(){
+    const headers = Array.from(finalTable.querySelectorAll("thead th"))
+                        .map(th=>th.innerText)
+                        .filter(h => h !== "حذف");
+    const body = Array.from(finalTable.querySelectorAll("tbody tr")).map(tr=>{
+        return Array.from(tr.children)
+                    .filter(td => !td.querySelector("button"))
+                    .map(td=>{
+                        const input = td.querySelector("input");
+                        return input ? input.value : td.innerText;
+                    });
+    });
+
+    var docDefinition = {
+        pageOrientation:'landscape',
+        pageMargins: [30, 40, 30, 40],
+        content:[
+            { text: 'POWER MASTER - QUOTATION REQUEST', style: 'header', alignment: 'center', margin:[0,0,0,15] },
+            { 
+                table:{
+                    headerRows:1,
+                    widths: Array(headers.length).fill('*'),
+                    body:[headers, ...body]
+                },
+                layout: {
+                    fillColor: function (rowIndex, node, columnIndex) {
+                        return rowIndex === 0 ? '#1e90ff' : rowIndex % 2 === 0 ? '#f0f8ff' : null;
+                    },
+                    hLineColor: function(i, node) { return '#0000cc'; },
+                    vLineColor: function(i, node) { return '#0000cc'; },
+                    hLineWidth: function(i, node){ return i===0 || i===node.table.body.length ? 1 : 0.5; },
+                    vLineWidth: function(i, node){ return i===0 || i===node.table.widths.length ? 1 : 0.5; }
+                }
+            }
+        ],
+        styles:{
+            header:{ fontSize:18, bold:true, color:'#1e90ff' }
+        },
+        defaultStyle:{
+            font: 'Roboto',
+            alignment:'center'
+        },
+        background: function(currentPage, pageSize) {
+            return {
+                canvas:[
+                    {
+                        type:'rect',
+                        x:15, 
+                        y:15, 
+                        w: pageSize.width-30, 
+                        h: pageSize.height-30, 
+                        r:10,
+                        lineWidth: 1.2,
+                        strokeColor:'#1e90ff'
+                    }
+                ]
+            }
+        }
+    };
+
+    pdfMake.createPdf(docDefinition).download('جدول_POWER_MASTER.pdf');
+}
+
+loadTypes();
+</script>
+
+</body>
+</html>
